@@ -62,13 +62,19 @@ def main():
         [python, "scripts/build_dimensions.py"]
     )
 
-    # Step 4: Build fact table
+    # Step 4: Build fact tables
     run(
         "FACT TABLE BUILD",
         [python, "scripts/build_fact.py"]
     )
 
-    # Step 5: Export Power BI data
+    # Step 5: Apply database constraints and indexes
+    run(
+        "DATABASE CONSTRAINTS AND INDEXES",
+        [python, "scripts/apply_constraints.py"]
+    )
+
+    # Step 6: Export Power BI data
     run(
         "EXPORT TO POWER BI",
         [python, "scripts/export_powerbi.py"]
