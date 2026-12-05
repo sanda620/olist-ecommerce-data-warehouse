@@ -1,172 +1,293 @@
 # Olist E-Commerce Data Warehouse
 
-An end-to-end data engineering project that transforms raw Brazilian e-commerce data from the Olist public dataset into a structured PostgreSQL data warehouse with a star schema, automated ETL pipeline, and multi-page Power BI analytics dashboard.
+An end-to-end data engineering project that transforms raw Brazilian e-commerce data into a structured PostgreSQL data warehouse using Python, SQL, and an automated ETL pipeline. The project includes data quality validation, dimensional modeling, database constraints, and Power BI integration.
 
----
+## Project Overview
 
-## About the Dataset
+This project uses the public Olist Brazilian E-Commerce dataset, which contains more than 100,000 orders from 2016–2018.
 
-The Olist dataset is a real Brazilian e-commerce public dataset containing 100,000+ orders placed between 2016 and 2018 across multiple marketplaces in Brazil. It covers order status, pricing, payment, freight, customer location, product attributes, and seller information.
+The objective is to build a structured data warehouse that supports reliable analysis of sales, customers, products, sellers, and payment transactions.
 
----
+### Key Highlights
+
+- 9 raw datasets containing 1.55 million+ records
+- Automated Python ETL pipeline
+- PostgreSQL staging and warehouse schemas
+- 4 dimension tables and 2 fact tables
+- Data quality validation before database loading
+- Primary keys, foreign keys, and performance indexes
+- Automated CSV exports for Power BI
 
 ## Architecture
 
-```
-Raw CSV Files (9 datasets)
-        ↓
-Python ETL — load_staging.py
-        ↓
-PostgreSQL Staging Layer
-        ↓
-Python ETL — build_dimensions.py
-        ↓
-Dimension Tables (Star Schema)
-        ↓
-Python ETL — build_fact.py
-        ↓
-Fact Table
-        ↓
-export_powerbi.py
-        ↓
-Power BI Dashboard (4 pages)
+```mermaid
+flowchart TD
+    A[9 Raw Olist CSV Datasets] --> B[Data Quality Validation]
+    B --> C[PostgreSQL Staging Schema]
+    C --> D[Dimension Table Builds]
+    C --> E[Fact Table Builds]
+    D --> E
+    E --> F[Database Constraints and Indexes]
+    F --> G[Power BI CSV Exports]
+    G --> H[Power BI Analytics]
+    
+    B --> I[Data Quality Reports]
 ```
 
----
+## Technology Stack
 
-## Tech Stack
-
-| Layer | Technology |
+| Category | Technology |
 |---|---|
-| Programming | Python 3.9 |
-| Database | PostgreSQL 18 |
-| ETL Libraries | pandas, SQLAlchemy, psycopg2 |
-| Dataset | Olist Brazilian E-Commerce (Kaggle) |
-| Visualization | Power BI Service |
-| Version Control | Git & GitHub |
+| Programming | Python |
+| Data Processing | Pandas |
+| Database | PostgreSQL 16 |
+| SQL Connectivity | SQLAlchemy, psycopg2 |
+| Configuration | python-dotenv |
+| Data Modeling | Dimensional Modeling |
+| Visualization | Power BI |
+| Version Control | Git, GitHub |
 
----
+## Dataset Overview
 
-## Data Model (Star Schema)
+The project processes 9 source CSV datasets.
+
+| Dataset | Records |
+|---|---:|
+| Customers | 99,441 |
+| Orders | 99,441 |
+| Order Items | 112,650 |
+| Payments | 103,886 |
+| Products | 32,951 |
+| Sellers | 3,095 |
+| Reviews | 99,224 |
+| Geolocation | 1,000,163 |
+| Category Translation | 71 |
+| **Total** | **1,550,922** |
+
+## Data Warehouse Design
+
+The warehouse uses separate staging and warehouse schemas.
 
 ### Dimension Tables
-- `warehouse.dim_customer` — customer ID, city, state, region
-- `warehouse.dim_seller` — seller ID, city, state
-- `warehouse.dim_product` — product ID, category, name
-- `warehouse.dim_date` — date key, year, month, quarter, day of week
 
-### Fact Table
-- `warehouse.fact_sales` — order revenue, freight value, quantity, payment value, review score — linked to all four dimension tables
+| Table | Description | Rows |
+|---|---|---:|
+| `dim_customer` | Customer information and location attributes | 99,441 |
+| `dim_product` | Product attributes and category information | 32,951 |
+| `dim_seller` | Seller information and location attributes | 3,095 |
+| `dim_date` | Calendar attributes for date-based analysis | 774 |
 
----
+### Fact Tables
 
-## Pipeline Scripts
+**1. `fact_sales`**
 
-| Script | Purpose |
-|---|---|
-| `load_staging.py` | Loads all 9 raw CSVs into PostgreSQL staging schema |
-| `build_dimensions.py` | Builds dim_customer, dim_seller, dim_product, dim_date |
-| `build_fact.py` | Builds fact_sales from staging with all FK references |
-| `export_powerbi.py` | Exports warehouse tables to CSV for Power BI |
-| `etl_runner.py` | Orchestrates the full pipeline end to end |
-| `db.py` | Database connection handler |
-| `config.py` | Configuration and environment variables |
+- Grain: One record per delivered order item.
+- Composite primary key: `order_id`, `order_item_id`.
+- Contains customer, product, seller, purchase timestamp, price, and freight value.
+- Records: 110,197.
 
----
+**2. `fact_payments`**
 
-## Pipeline Steps
+- Grain: One record per payment transaction.
+- Composite primary key: `order_id`, `payment_sequential`.
+- Contains payment type, installments, and payment value.
+- Records: 103,886.
 
-1. **Load Staging** — all 9 raw Olist CSV files loaded into `staging` schema as-is
-2. **Build Dimensions** — clean and deduplicate customers, sellers, products, dates into dimension tables
-3. **Build Fact** — join staging tables to produce `fact_sales` with foreign keys to all dimensions
-4. **Export** — generate CSV files from warehouse tables for Power BI consumption
-5. **Automate** — `etl_runner.py` orchestrates all steps in sequence
+Keeping sales and payment transactions in separate fact tables avoids duplicating order-level payment values across individual order items.
 
----
+### Additional Aggregate Table
 
-## Power BI Dashboard (4 Pages)
+`payment_summary` stores aggregated payment values and installment information at order level.
 
-### Executive Overview
-High-level KPIs — total revenue, total orders, average order value, overall review score
+- Records: 99,440.
 
-### Customer Analytics
-Customer distribution by state, top cities by order volume, repeat customer analysis
+## Data Quality Validation
 
-### Seller Analytics
-Top sellers by revenue, seller distribution by region, freight performance
+The pipeline validates source datasets before loading them into PostgreSQL.
 
-### Product Analytics
-Top product categories by revenue, average review score by category, order volume trends
+Validation includes:
 
----
+- Required column checks
+- Missing and duplicate key checks
+- Composite key validation
+- Numeric and range validation
+- Referential integrity checks
+- Payment anomaly detection
+- Order timestamp consistency checks
 
-## Dashboard Screenshots
+Latest validation results:
 
-### Executive Overview
-![Executive Overview](dashboards/executive_overview.png)
+| Status | Checks |
+|---|---:|
+| PASS | 59 |
+| INFO | 13 |
+| WARNING | 6 |
+| Critical failures | 0 |
 
-### Customer Analytics
-![Customer Analytics](dashboards/customer_analytics.png)
+Warnings are retained for investigation rather than silently modifying source records. They include repeated review IDs, unusual payment records, and missing timestamps in some delivered orders.
 
-### Seller Analytics
-![Seller Analytics](dashboards/seller_analytics.png)
+Generated reports:
 
-### Product Analytics
-![Product Analytics](dashboards/product_analytics.png)
+- `reports/data_quality_report.csv`
+- `reports/payment_anomaly_review.csv`
 
----
+## ETL Pipeline
+
+The complete pipeline is orchestrated by `scripts/etl_runner.py`.
+
+| Stage | Script | Responsibility |
+|---|---|---|
+| 1 | `validate_data.py` | Validate source data quality |
+| 2 | `load_staging.py` | Load raw CSVs into PostgreSQL staging |
+| 3 | `build_dimensions.py` | Create dimension and payment summary tables |
+| 4 | `build_fact.py` | Build sales and payment fact tables |
+| 5 | `apply_constraints.py` | Apply primary keys, foreign keys, and indexes |
+| 6 | `export_powerbi.py` | Export warehouse tables for Power BI |
+
+Run validation without loading the database:
+
+```bash
+python3 scripts/etl_runner.py --validate-only
+```
+
+Run the complete pipeline:
+
+```bash
+python3 scripts/etl_runner.py
+```
+
+## Power BI Integration
+
+The pipeline exports six warehouse tables into `data/processed/`:
+
+- `dim_customer.csv`
+- `dim_product.csv`
+- `dim_seller.csv`
+- `dim_date.csv`
+- `fact_sales.csv`
+- `fact_payments.csv`
+
+These CSV files can be imported into Power BI for interactive reporting and analysis.
+
+The repository also contains the Power BI report and dashboard assets in the `dashboards/` directory.
 
 ## Project Structure
 
-```
+```text
 olist-ecommerce-data-warehouse/
 │
-├── data/                  ← Raw Olist CSV files
+├── data/
+│   ├── raw/                  # Original Olist datasets
+│   └── processed/            # Warehouse CSV exports
+│
+├── dashboards/               # Power BI report and images
+│
+├── notebooks/                # Data exploration
+│
+├── reports/                  # Generated validation reports
+│
 ├── scripts/
-│   ├── load_staging.py    ← Load CSVs into staging
-│   ├── build_dimensions.py← Build dimension tables
-│   ├── build_fact.py      ← Build fact table
-│   ├── export_powerbi.py  ← Export CSVs for Power BI
-│   ├── etl_runner.py      ← Pipeline orchestrator
-│   ├── db.py              ← Database connection
-│   └── config.py          ← Configuration
-├── sql/                   ← Schema SQL files
-├── notebooks/             ← Analysis notebooks
-├── dashboards/            ← Power BI screenshots
-├── README.md
-└── requirements.txt
+│   ├── validate_data.py
+│   ├── load_staging.py
+│   ├── build_dimensions.py
+│   ├── build_fact.py
+│   ├── apply_constraints.py
+│   ├── export_powerbi.py
+│   ├── etl_runner.py
+│   ├── config.py
+│   └── db.py
+│
+├── sql/
+│   ├── create_dim_customer.sql
+│   ├── create_dim_product.sql
+│   ├── create_dim_seller.sql
+│   ├── create_dim_date.sql
+│   ├── create_payment_summary.sql
+│   ├── create_fact_sales.sql
+│   ├── create_fact_payments.sql
+│   └── add_constraints_indexes.sql
+│
+├── .env.example
+├── .gitignore
+├── requirements.txt
+└── README.md
 ```
 
----
+## Setup and Installation
 
-## How to Run
+### 1. Clone the repository
 
 ```bash
-# Clone the repo
-git clone https://github.com/sanda0620/olist-ecommerce-data-warehouse.git
+git clone https://github.com/sanda620/olist-ecommerce-data-warehouse.git
+
 cd olist-ecommerce-data-warehouse
-
-# Create virtual environment
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-
-# Set up environment variables
-cp .env.example .env
-# Edit .env with your PostgreSQL credentials
-
-# Run the full pipeline
-python scripts/etl_runner.py
 ```
 
----
+### 2. Create a virtual environment
+
+```bash
+python3 -m venv venv
+
+source venv/bin/activate
+```
+
+### 3. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Configure PostgreSQL
+
+Create a PostgreSQL database named `olist_dw` if it does not already exist.
+
+```bash
+createdb olist_dw
+```
+
+Copy the environment template:
+
+```bash
+cp .env.example .env
+```
+
+Update `.env` with your local PostgreSQL credentials:
+
+```text
+DB_HOST=localhost
+DB_NAME=olist_dw
+DB_USER=your_postgres_username
+DB_PASSWORD=your_postgres_password
+DB_PORT=5432
+```
+
+### 5. Run the ETL pipeline
+
+```bash
+python3 scripts/etl_runner.py
+```
+
+The pipeline validates the raw data, loads staging tables, builds warehouse tables, applies constraints and indexes, and exports the data for Power BI.
 
 ## Key Skills Demonstrated
 
-- ETL pipeline design with modular Python scripts
-- PostgreSQL data warehouse design (star schema)
-- Dimensional modeling — fact and dimension tables
-- Large dataset processing (100,000+ orders)
-- Multi-page Power BI dashboard development
-- Data cleaning and transformation with pandas
-- Git version control and GitHub project management
+- Python-based ETL development
+- PostgreSQL database management
+- SQL transformations and data modeling
+- Staging and warehouse layer design
+- Data quality validation
+- Fact and dimension table development
+- Primary and foreign key constraints
+- Database indexing
+- Automated pipeline orchestration
+- Power BI data integration
+- Git and GitHub version control
+
+## Future Improvements
+
+- Implement incremental ETL processing.
+- Add automated pipeline testing.
+- Introduce logging and failure recovery.
+- Improve warehouse date relationships.
+- Explore cloud-based data engineering services.
+
