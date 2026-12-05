@@ -68,6 +68,76 @@ The project processes 9 source CSV datasets.
 
 The warehouse uses separate staging and warehouse schemas.
 
+### Entity Relationship Diagram
+
+The following diagram represents the implemented PostgreSQL warehouse
+tables, primary keys, and enforced foreign key relationships.
+
+```mermaid
+erDiagram
+    DIM_CUSTOMER ||--o{ FACT_SALES : "customer_id"
+    DIM_PRODUCT ||--o{ FACT_SALES : "product_id"
+    DIM_SELLER ||--o{ FACT_SALES : "seller_id"
+
+    DIM_CUSTOMER {
+        string customer_id PK
+        string customer_unique_id
+        string customer_city
+        string customer_state
+    }
+
+    DIM_PRODUCT {
+        string product_id PK
+        string product_category_name
+        string product_category_name_english
+        integer product_weight_g
+        integer product_length_cm
+        integer product_height_cm
+        integer product_width_cm
+    }
+
+    DIM_SELLER {
+        string seller_id PK
+        string seller_city
+        string seller_state
+    }
+
+    DIM_DATE {
+        date date_key PK
+        integer year
+        integer quarter
+        integer month
+        string month_name
+        integer weekday_number
+        string weekday_name
+    }
+
+    FACT_SALES {
+        string order_id PK
+        integer order_item_id PK
+        string customer_id FK
+        string product_id FK
+        string seller_id FK
+        timestamp order_purchase_timestamp
+        decimal price
+        decimal freight_value
+    }
+
+    FACT_PAYMENTS {
+        string order_id PK
+        integer payment_sequential PK
+        string payment_type
+        integer payment_installments
+        decimal payment_value
+    }
+
+    PAYMENT_SUMMARY {
+        string order_id
+        decimal total_payment_value
+        integer payment_installments
+    }
+```
+
 ### Dimension Tables
 
 | Table | Description | Rows |
