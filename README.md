@@ -19,7 +19,7 @@ The objective is to build a structured data warehouse that supports reliable ana
 - Automated CSV exports for Power BI
 
 ## Architecture
-
+```mermaid
 flowchart TD
     A["9 Raw Olist CSV Datasets"] --> B["Python Data Quality Validation"]
     B -->|Validation passes| C["PostgreSQL Staging Schema"]
@@ -49,7 +49,7 @@ flowchart TD
 
     H --> I["Export 6 Warehouse Tables"]
     I --> J["Power BI Analytics"]
-
+```
 
 ## Technology Stack
 
