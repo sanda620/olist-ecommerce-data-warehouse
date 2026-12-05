@@ -1,10 +1,16 @@
 from sqlalchemy import create_engine
+from sqlalchemy.engine import URL
 from config import DB_CONFIG
 
+
 def get_engine():
-    engine = create_engine(
-        f"postgresql+psycopg2://{DB_CONFIG['user']}@"
-        f"{DB_CONFIG['host']}:{DB_CONFIG['port']}/"
-        f"{DB_CONFIG['database']}"
+    connection_url = URL.create(
+        drivername="postgresql+psycopg2",
+        username=DB_CONFIG["user"],
+        password=DB_CONFIG["password"],
+        host=DB_CONFIG["host"],
+        port=DB_CONFIG["port"],
+        database=DB_CONFIG["database"]
     )
-    return engine
+
+    return create_engine(connection_url)
