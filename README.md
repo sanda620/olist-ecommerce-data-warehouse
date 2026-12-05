@@ -20,19 +20,36 @@ The objective is to build a structured data warehouse that supports reliable ana
 
 ## Architecture
 
-```mermaid
 flowchart TD
-    A[9 Raw Olist CSV Datasets] --> B[Data Quality Validation]
-    B --> C[PostgreSQL Staging Schema]
-    C --> D[Dimension Table Builds]
-    C --> E[Fact Table Builds]
-    D --> E
-    E --> F[Database Constraints and Indexes]
-    F --> G[Power BI CSV Exports]
-    G --> H[Power BI Analytics]
-    
-    B --> I[Data Quality Reports]
-```
+    A["9 Raw Olist CSV Datasets"] --> B["Python Data Quality Validation"]
+    B -->|Validation passes| C["PostgreSQL Staging Schema"]
+    B --> R["Data Quality Reports"]
+
+    C --> D["Build Dimension Tables"]
+    C --> E["Build Fact Tables"]
+
+    D --> D1["dim_customer"]
+    D --> D2["dim_product"]
+    D --> D3["dim_seller"]
+    D --> D4["dim_date"]
+    D --> D5["payment_summary"]
+
+    E --> F1["fact_sales"]
+    E --> F2["fact_payments"]
+
+    D1 --> G["Apply Constraints and Indexes"]
+    D2 --> G
+    D3 --> G
+    D4 --> G
+    F1 --> G
+    F2 --> G
+
+    D5 --> H["PostgreSQL Warehouse"]
+    G --> H
+
+    H --> I["Export 6 Warehouse Tables"]
+    I --> J["Power BI Analytics"]
+
 
 ## Technology Stack
 
